@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit expedition' if row.id else 'Add expedition' }} · CrankLog{% endblock %}
+{% block body %}
+<header class="page-head"><h1 class="display sm">{{ 'Edit expedition' if row.id else ('Plan an expedition' if row.status=='planned' else 'Log a ride') }}</h1></header>
+{% if row.flag %}<div class="notice warnbox">{{ row.flag }} Saving this expedition clears the warning.</div>{% endif %}
+<form method="post" enctype="multipart/form-data" class="form" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <fieldset class="field">
+    <legend>Status</legend>
+    <div class="pills">
+      <label class="pill" style="--c:#6556D3"><input type="radio" name="status" value="planned" {{ 'checked' if row.status=='planned' }}><span>Planned</span></label>
+      <label class="pill" style="--c:#1E9E92"><input type="radio" name="status" value="completed" {{ 'checked' if row.status!='planned' }}><span>Done</span></label>
+    </div>
+  </fieldset>
+  <div class="field {{ 'bad' if errors.name }}">
+    <label for="name">Name</label>
+    <input type="text" id="name" name="name" value="{{ row.name or '' }}" placeholder="Weekend ride" autocomplete="off" required {{ 'autofocus' if not row.id }}>
+    {% if errors.name %}<p class="err">{{ errors.name }}</p>{% endif %}
+  </div>
+  <div class="field-row">
+    <div class="field {{ 'bad' if errors.date }}">
+      <label for="date">Date</label>
+      <input type="date" id="date" name="date" value="{{ row.date }}" required>
+      {% if errors.date %}<p class="err">{{ errors.date }}</p>{% endif %}
+    </div>
+    <div class="field {{ 'bad' if errors.end_date }}">
+      <label for="end_date">Ends on <span class="opt">if more than one day</span></label>
+      <input type="date" id="end_date" name="end_date" value="{{ row.end_date or '' }}">
+      {% if errors.end_date %}<p class="err">{{ errors.end_date }}</p>{% endif %}
+    </div>
+  </div>
+  <div class="field">
+    <label for="location">Where</label>
+    <input type="text" id="location" name="location" value="{{ row.location or '' }}" placeholder="Starting point to destination" autocomplete="off">
+  </div>
+  <div class="field-row three">
+    <div class="field">
+      <label for="distance_km">Distance (km)</label>
+      <input type="text" id="distance_km" name="distance_km" inputmode="decimal" value="{{ row.distance_km if row.distance_km is not none else '' }}" placeholder="300">
+    </div>
+    <div class="field">
+      <label for="elevation_m">Climbing (m)</label>
+      <input type="text" id="elevation_m" name="elevation_m" inputmode="decimal" value="{{ row.elevation_m if row.elevation_m is not none else '' }}" placeholder="2400">
+    </div>
+    <div class="field">
+      <label for="hours">Time on the bike</label>
+      <div class="hm">
+        <input type="number" id="hours" name="hours" min="0" max="999" value="{{ (row.duration_min // 60) if row.duration_min else '' }}" placeholder="0" aria-label="Hours"><span>h</span>
+        <input type="number" id="minutes" name="minutes" min="0" max="59" value="{{ (row.duration_min % 60) if row.duration_min else '' }}" placeholder="0" aria-label="Minutes"><span>m</span>
+      </div>
+    </div>
+  </div>
+  <div class="field-row">
+    <div class="field">
+      <label for="bike_id">Which bike?</label>
+      <select id="bike_id" name="bike_id">
+        <option value="">Not recorded</option>
+        {% for b in bikes %}<option value="{{ b.id }}" {{ 'selected' if row.bike_id==b.id }}>{{ b.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="companions">Rode with <span class="opt">optional</span></label>
+      <input type="text" id="companions" name="companions" value="{{ row.companions or '' }}" autocomplete="off">
+    </div>
+  </div>
+  <div class="field">
+    <label for="notes">Notes <span class="opt">optional</span></label>
+    <textarea id="notes" name="notes" rows="3">{{ row.notes or '' }}</textarea>
+  </div>
+  <div class="field">
+    <label for="photos">Photos</label>
+    <label class="drop" for="photos"><span>Choose photos or drop them here</span></label>
+    <input type="file" id="photos" name="photos" accept="image/*,.heic,.heif" multiple class="sr-file">
+    <div class="previews" id="previews"></div>
+    {% if photos %}
+    <div class="gallery" id="existing">
+      {% for p in photos %}
+      <figure data-photo="{{ p.id }}">
+        <a href="{{ photo_url(p.path) }}" data-lightbox="edit"><img src="{{ photo_url(p.path) }}" alt="" loading="lazy"></a>
+        <button type="button" class="x" data-delete-photo="{{ p.id }}" aria-label="Delete this photo">Delete</button>
+      </figure>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">{{ 'Save plan' if row.status=='planned' else 'Save expedition' }}</button>
+    <a class="linkish" href="{{ url_for('expedition_view', xid=row.id) if row.id else url_for('expeditions') }}">Cancel</a>
+  </div>
+</form>
+{% if row.id %}
+<div class="danger-zone">
+  <form method="post" action="{{ url_for('expedition_delete', xid=row.id) }}" onsubmit="return confirm('Delete this expedition and its photos? Expenses linked to it are kept.')">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="linkish danger" type="submit">Delete expedition</button></form>
+</div>
+{% endif %}
+{% endblock %}

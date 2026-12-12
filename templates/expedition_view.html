@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ x.name }} · CrankLog{% endblock %}
+{% block body %}
+<header class="page-head">
+  <div>
+    <p class="crumb"><a href="{{ url_for('expeditions') }}">Expeditions</a></p>
+    <h1 class="display sm">{{ x.name }}</h1>
+    <p class="lede">{{ x.date|nice_date }}{% if x.end_date %} to {{ x.end_date|nice_date }}{% endif %}{% if x.location %}, {{ x.location }}{% endif %}
+      {% if x.status=='planned' %}<span class="badge plan inline-b">Planned, {{ x.date|until }}</span>{% endif %}</p>
+  </div>
+  <div class="actions">
+    {% if x.status=='planned' %}<form method="post" action="{{ url_for('expedition_complete', xid=x.id) }}" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn btn-celeste" type="submit">Mark as done</button></form>{% endif %}
+    <a class="btn" href="{{ url_for('expedition_edit', xid=x.id) }}">Edit</a>
+    <a class="btn btn-primary" href="{{ url_for('expense_edit', expedition=x.id, date=x.date) }}">Add a cost</a></div>
+</header>
+
+{% if x.flag %}<div class="notice warnbox">{{ x.flag }} <a href="{{ url_for('expedition_edit', xid=x.id) }}">Fix it</a></div>{% endif %}
+{% if x.status=='planned' and x.date < today %}<div class="notice tipbox"><span>The planned date has passed. Did you ride it?</span>
+  <form method="post" action="{{ url_for('expedition_complete', xid=x.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn small" type="submit">Yes, mark as done</button></form></div>{% endif %}
+<dl class="facts row">
+  <div><dt>{{ 'Planned distance' if x.status=='planned' else 'Distance' }}</dt><dd>{{ x.distance_km|num(' km') }}</dd></div>
+  <div><dt>Climbing</dt><dd>{{ x.elevation_m|num(' m') }}</dd></div>
+  <div><dt>Moving time</dt><dd>{{ x.duration_min|hm }}</dd></div>
+  {% if x.elapsed_min %}<div><dt>Elapsed time</dt><dd>{{ x.elapsed_min|hm }}</dd></div>{% endif %}
+  <div><dt>Average speed</dt><dd>{{ ('%.1f km/h' % speed) if speed else '—' }}</dd></div>
+  <div><dt>Bike</dt><dd>{{ x.bike or '—' }}</dd></div>
+</dl>
+{% if x.companions %}<p><b>Rode with</b> {{ x.companions }}</p>{% endif %}
+{% if x.strava_id %}<p class="small"><a href="https://www.strava.com/activities/{{ x.strava_id }}" target="_blank" rel="noopener">View this ride on Strava</a></p>{% endif %}
+{% if x.notes %}<p class="notes">{{ x.notes }}</p>{% endif %}
+
+<section class="block wide">
+  <div class="block-head"><h2>Photos</h2>
+    {% if photos %}<form method="post" action="{{ url_for('open_folder') }}" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="kind" value="expedition"><input type="hidden" name="id" value="{{ x.id }}"><button class="linkish" type="submit">Show in Finder</button></form>{% endif %}
+  </div>
+  {% if photos %}
+  <div class="gallery big">
+    {% for p in photos %}<figure><a href="{{ photo_url(p.path) }}" data-lightbox="trip"><img src="{{ photo_url(p.path) }}" alt="" loading="lazy"></a></figure>{% endfor %}
+  </div>
+  {% else %}
+  <p class="muted">No photos yet. <a href="{{ url_for('expedition_edit', xid=x.id) }}">Add some</a>.</p>
+  {% endif %}
+</section>
+
+<section class="block wide">
+  <div class="block-head"><h2>Costs for this expedition</h2><b>{{ cost_total|inr }}</b></div>
+  {% if costs %}
+  <ul class="plain">
+    {% for e in costs %}
+    <li><a href="{{ url_for('expense_edit', eid=e.id) }}"><span class="dot" style="--c:{{ e.color }}"></span><span class="grow">{{ e.description }}<small>{{ e.date|nice_date }}, {{ e.cat }}</small></span><b>{{ e.amount|inr }}</b></a></li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="muted">Nothing linked yet. When you add an expense, pick this expedition under “For an expedition?”.</p>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}{{ year }} · CrankLog{% endblock %}
+{% block body %}
+<header class="page-head">
+  <div>
+    <form method="get" class="year-pick">
+      <label class="sr" for="year">Year</label>
+      <select id="year" name="year" class="year-select display" onchange="this.form.submit()">
+        {% for y in years %}<option value="{{ y }}" {{ 'selected' if y==year }}>{{ y }}</option>{% endfor %}
+      </select>
+    </form>
+    {% if n_exp or n_trips %}
+    <p class="lede">
+      {{ total|inr }} spent over {{ n_exp }} purchase{{ '' if n_exp==1 else 's' }}{% if ride.n %}, {{ ride.n }} expedition{{ '' if ride.n==1 else 's' }} done{% endif %}{% if ride.planned %}, {{ ride.planned }} still to ride{% endif %}.
+    </p>
+    {% endif %}
+  </div>
+  <div class="actions">
+    <a class="btn btn-primary" href="{{ url_for('expense_edit') }}">Add expense</a>
+    <a class="btn" href="{{ url_for('expedition_edit') }}">Add expedition</a>
+  </div>
+</header>
+
+{% if upcoming %}
+<section class="upnext" aria-label="Coming up">
+  <h2>Coming up</h2>
+  <ul>
+    {% for u in upcoming %}
+    <li><a href="{{ url_for('expedition_view', xid=u.id) }}">
+      <span class="when">{{ u.date|until }}</span>
+      <span class="grow"><b>{{ u.name }}</b><small>{{ u.date|nice_date }}{% if u.distance_km %}, {{ u.distance_km|num(' km') }}{% endif %}{% if u.bike %}, on the {{ u.bike }}{% endif %}</small></span>
+    </a></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% if not n_exp and not n_trips %}
+<section class="empty">
+  <h2>Nothing logged for {{ year }} yet</h2>
+  <p>Add your first expense or expedition and the year will start to take shape here.</p>
+  <p><a class="btn btn-primary" href="{{ url_for('expense_edit') }}">Add an expense</a></p>
+</section>
+{% else %}
+
+<section class="profile" aria-label="Spending by month, drawn like a ride profile">
+  <div class="profile-head">
+    <h2>The year as a ride profile</h2>
+    <p>Height is what you spent each month. Solid flags are expeditions you've ridden; outlined flags are still planned.</p>
+  </div>
+  <div id="profile" data-profile='{{ profile|tojson|forceescape }}'></div>
+</section>
+
+<section class="trio">
+  <article class="block">
+    <h2>Where the money went</h2>
+    <ul class="bars">
+      {% for c in by_cat %}
+      <li>
+        <div class="bar-line"><span class="dot" style="--c:{{ c.color }}"></span><span class="bar-name">{{ c.name }}</span><span class="bar-val">{{ c.total|inr }}</span></div>
+        <div class="bar-track"><div class="bar-fill" style="--c:{{ c.color }};width:{{ (c.total / total * 100) if total else 0 }}%"></div></div>
+      </li>
+      {% endfor %}
+    </ul>
+  </article>
+  <article class="block">
+    <h2>By bike</h2>
+    {% if by_bike %}
+    <ul class="bars">
+      {% for b in by_bike %}
+      <li>
+        <div class="bar-line"><span class="bar-name">{{ b.name }}</span><span class="bar-val">{{ b.total|inr }}</span></div>
+        <div class="bar-track"><div class="bar-fill ink" style="width:{{ (b.total / total * 100) if total else 0 }}%"></div></div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted">No expenses yet.</p>{% endif %}
+  </article>
+  <article class="block">
+    <h2>On the road</h2>
+    <dl class="facts">
+      <div><dt>Distance</dt><dd>{{ ride.km|num(' km') }}</dd></div>
+      <div><dt>Climbing</dt><dd>{{ ride.climb|num(' m') }}</dd></div>
+      <div><dt>Time in the saddle</dt><dd>{{ ride.mins|hm }}</dd></div>
+      <div><dt>Expeditions</dt><dd>{{ ride.n }}</dd></div>
+    </dl>
+  </article>
+</section>
+
+<section class="duo">
+  <article class="block">
+    <div class="block-head"><h2>Biggest purchases</h2><a href="{{ url_for('expenses', year=year) }}">See all expenses</a></div>
+    <ul class="plain">
+      {% for e in biggest %}
+      <li><a href="{{ url_for('expense_edit', eid=e.id) }}"><span class="dot" style="--c:{{ e.color }}"></span><span class="grow">{{ e.description }}<small>{{ e.date|nice_date }}</small></span><b>{{ e.amount|inr }}</b></a></li>
+      {% endfor %}
+    </ul>
+  </article>
+  <article class="block">
+    <div class="block-head"><h2>Latest expeditions</h2><a href="{{ url_for('expeditions', year=year) }}">See all</a></div>
+    {% if trips %}
+    <ul class="plain">
+      {% for t in trips %}
+      <li><a href="{{ url_for('expedition_view', xid=t.id) }}">
+        {% if t.cover %}<img class="mini" src="{{ photo_url(t.cover) }}" alt="">{% else %}<span class="mini blank"></span>{% endif %}
+        <span class="grow">{{ t.name }}<small>{{ t.date|nice_date }}{% if t.distance_km %}, {{ t.distance_km|num(' km') }}{% endif %}</small></span></a></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">No expeditions in {{ year }}.</p>
+    <p><a class="btn" href="{{ url_for('expedition_edit') }}">Log an expedition</a></p>
+    {% endif %}
+  </article>
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='profile.js') }}"></script>{% endblock %}

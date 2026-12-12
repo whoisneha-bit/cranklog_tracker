@@ -1,0 +1,42 @@
+CRANKLOG - SETUP ON YOUR MAC
+============================
+Your expenses, expeditions and photos are already inside this package.
+This takes about five minutes, once.
+
+1. UNZIP
+   Double-click the zip you were sent. You get a folder called CrankLog.
+   Drag that folder into your Documents folder and leave it there.
+
+2. OPEN IT THE FIRST TIME
+   Open the CrankLog folder. RIGHT-CLICK "CrankLog.command" and choose Open.
+   A box says macOS can't check the file. Click Open.
+   (Normal double-clicking works from the second time onwards.)
+
+   If your Mac asks whether Terminal can access your Documents folder, click OK.
+
+3. WAIT A MINUTE
+   A black window (Terminal) appears and sets things up. This happens only once.
+   Then your web browser opens CrankLog by itself.
+
+4. USE IT
+   - Add expense / Add expedition buttons are on the main page.
+   - "Export to Excel" (bottom-left) saves everything as an Excel file.
+   - "Expeditions", then "Import from Strava" brings in rides and photos.
+
+5. STOP IT
+   Click "Quit CrankLog" (bottom-left). Next time, just double-click CrankLog.command.
+   Tip: drag CrankLog.command onto your Dock to start it with one click.
+
+YOUR DATA
+   Everything you enter is saved in the "data" folder inside CrankLog.
+   BACK UP now and then: open "Bikes & settings", click "Back up my data".
+   A zip file appears on your Desktop. Copy it to iCloud Drive or a USB drive.
+
+IF SOMETHING GOES WRONG
+   - "Can't be opened": right-click the file, choose Open, then Open again.
+   - Nothing happens when you double-click: open Terminal, type  bash  and a
+     space, drag CrankLog.command into the Terminal window, press Return.
+   - The browser page is blank: make sure the black Terminal window is still open,
+     then go to  http://127.0.0.1:5757
+   - Setup says Python is missing: it will open python.org. Install it, then
+     open CrankLog.command again.

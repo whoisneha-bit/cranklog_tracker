@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Expenses · CrankLog{% endblock %}
+{% block body %}
+<header class="page-head">
+  <div>
+    <h1 class="display sm">Expenses</h1>
+    <p class="lede">{{ rows|length }} item{{ '' if rows|length==1 else 's' }} totalling <b>{{ total|inr }}</b>{% if year!='all' %} in {{ year }}{% endif %}.</p>
+  </div>
+  <div class="actions"><a class="btn btn-primary" href="{{ url_for('expense_edit') }}">Add expense</a></div>
+</header>
+
+<form class="filters" method="get">
+  <label>Year
+    <select name="year" onchange="this.form.submit()">
+      <option value="all" {{ 'selected' if year=='all' }}>All years</option>
+      {% for y in years %}<option value="{{ y }}" {{ 'selected' if year==y|string }}>{{ y }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Category
+    <select name="cat" onchange="this.form.submit()">
+      <option value="">All</option>
+      {% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if cat==c.id }}>{{ c.name }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Bike
+    <select name="bike" onchange="this.form.submit()">
+      <option value="">All</option>
+      <option value="none" {{ 'selected' if bike=='none' }}>No bike tagged</option>
+      {% for b in bikes %}<option value="{{ b.id }}" {{ 'selected' if bike==b.id|string }}>{{ b.name }}</option>{% endfor %}
+    </select>
+  </label>
+  <label class="grow">Search
+    <input type="search" name="q" value="{{ text }}" placeholder="Jersey, Amazon, tyre…">
+  </label>
+  <button class="btn" type="submit">Search</button>
+  {% if cat or bike or text %}<a class="linkish" href="{{ url_for('expenses', year=year) }}">Clear filters</a>{% endif %}
+</form>
+
+{% if rows %}
+<div class="table-wrap">
+<table class="ledger">
+  <thead><tr><th>Date</th><th>What</th><th>Store</th><th>Category</th><th>Bike</th><th class="r">Amount</th><th><span class="sr">Photos</span></th></tr></thead>
+  <tbody>
+  {% set ns = namespace(last=None) %}
+  {% for e in rows %}
+    <tr class="{{ 'day-start' if e.date != ns.last }}">
+      <td class="date">{% if e.date != ns.last %}{{ e.date|nice_date }}{% endif %}</td>
+      <td><a class="row-link" href="{{ url_for('expense_edit', eid=e.id) }}">{{ e.description }}</a>
+        {% if e.exp_name %}<small class="tag">For {{ e.exp_name }}</small>{% endif %}
+        {% if e.flag %}<small class="warn" title="{{ e.flag }}">Check this date</small>{% endif %}</td>
+      <td class="muted">{{ e.store or '' }}</td>
+      <td><span class="chip" style="--c:{{ e.color }}">{{ e.cat }}</span></td>
+      <td class="muted">{{ e.bike or '' }}</td>
+      <td class="r amt">{{ e.amount|inr }}</td>
+      <td class="th">{% if e.thumb %}<a href="{{ photo_url(e.thumb) }}" data-lightbox="exp{{ e.id }}"><img src="{{ photo_url(e.thumb) }}" alt="Photo for {{ e.description }}" loading="lazy">{% if e.nphotos>1 %}<span class="count">{{ e.nphotos }}</span>{% endif %}</a>{% endif %}</td>
+    </tr>
+    {% set ns.last = e.date %}
+  {% endfor %}
+  </tbody>
+  <tfoot><tr><td colspan="5">Total</td><td class="r amt">{{ total|inr }}</td><td></td></tr></tfoot>
+</table>
+</div>
+{% else %}
+<section class="empty">
+  <h2>No expenses match</h2>
+  <p>Try a different year or clear the filters, or add something new.</p>
+  <p><a class="btn btn-primary" href="{{ url_for('expense_edit') }}">Add expense</a></p>
+</section>
+{% endif %}
+{% endblock %}

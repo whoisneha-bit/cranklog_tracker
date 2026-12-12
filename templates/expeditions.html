@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Expeditions · CrankLog{% endblock %}
+{% macro card(x) %}
+  <a class="trip {{ 'is-planned' if x.status=='planned' }}" href="{{ url_for('expedition_view', xid=x.id) }}">
+    <div class="cover">
+      {% if x.cover %}<img src="{{ photo_url(x.cover) }}" alt="" loading="lazy">
+      {% else %}<svg viewBox="0 0 120 60" aria-hidden="true"><path d="M0 52 L22 38 L38 44 L62 14 L80 34 L96 26 L120 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg>{% endif %}
+      {% if x.status=='planned' %}<span class="badge plan">Planned, {{ x.date|until }}</span>{% elif x.nphotos>1 %}<span class="count">{{ x.nphotos }} photos</span>{% endif %}
+    </div>
+    <div class="trip-body">
+      <h3>{{ x.name }}</h3>
+      <p class="muted">{{ x.date|nice_date }}{% if x.end_date %} to {{ x.end_date|nice_date }}{% endif %}{% if x.location %}, {{ x.location }}{% endif %}</p>
+      <p class="trip-stats">
+        {% if x.distance_km %}<span>{{ x.distance_km|num(' km') }}</span>{% endif %}
+        {% if x.elevation_m %}<span>{{ x.elevation_m|num(' m up') }}</span>{% endif %}
+        {% if x.duration_min %}<span>{{ x.duration_min|hm }}</span>{% endif %}
+        {% if x.bike %}<span>{{ x.bike }}</span>{% endif %}
+      </p>
+      {% if x.flag %}<p><span class="warn" style="margin-left:0">Check the date</span></p>{% endif %}
+      {% if x.cost %}<p class="muted small">Costs linked: {{ x.cost|inr }}</p>{% endif %}
+    </div>
+  </a>
+{% endmacro %}
+{% block body %}
+<header class="page-head">
+  <div>
+    <h1 class="display sm">Expeditions</h1>
+    <p class="lede">{{ done|length }} done{% if planned %}, {{ planned|length }} planned{% endif %}{% if year!='all' %} in {{ year }}{% endif %}.</p>
+  </div>
+  <div class="actions">
+    <form method="get" class="inline"><label class="sr" for="y">Year</label>
+      <input type="hidden" name="status" value="{{ status }}">
+      <select id="y" name="year" onchange="this.form.submit()">
+        <option value="all" {{ 'selected' if year=='all' }}>All years</option>
+        {% for y in years %}<option value="{{ y }}" {{ 'selected' if year==y|string }}>{{ y }}</option>{% endfor %}
+      </select></form>
+    <a class="btn" href="{{ url_for('strava') }}">Import from Strava</a>
+    <a class="btn" href="{{ url_for('expedition_edit', status='planned') }}">Plan an expedition</a>
+    <a class="btn btn-primary" href="{{ url_for('expedition_edit') }}">Log a ride</a>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Filter by status">
+  <a href="{{ url_for('expeditions', year=year) }}" class="{{ 'on' if status=='all' }}">All</a>
+  <a href="{{ url_for('expeditions', year=year, status='planned') }}" class="{{ 'on' if status=='planned' }}">Planned</a>
+  <a href="{{ url_for('expeditions', year=year, status='completed') }}" class="{{ 'on' if status=='completed' }}">Completed</a>
+</nav>
+
+{% if unlinked %}
+<div class="notice tipbox">
+  <span>{{ unlinked }} event fee{{ '' if unlinked==1 else 's' }} in your expenses {{ 'isn\'t' if unlinked==1 else 'aren\'t' }} tied to an expedition yet.</span>
+  <form method="post" action="{{ url_for('expeditions_from_events') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn small" type="submit">Create expeditions from event fees</button></form>
+</div>
+{% endif %}
+
+{% if planned %}
+<h2 class="group">Coming up</h2>
+<div class="cards">{% for x in planned %}{{ card(x) }}{% endfor %}</div>
+{% endif %}
+{% if done %}
+<h2 class="group">{{ 'Done' if planned else 'Expeditions' }}</h2>
+<div class="cards">{% for x in done %}{{ card(x) }}{% endfor %}</div>
+{% endif %}
+{% if not planned and not done %}
+<section class="empty">
+  <h2>Nothing here yet</h2>
+  <p>Plan the next brevet or log one you've ridden, with its photos, distance and climb.</p>
+  <p><a class="btn" href="{{ url_for('expedition_edit', status='planned') }}">Plan an expedition</a>
+     <a class="btn btn-primary" href="{{ url_for('expedition_edit') }}">Log a ride</a></p>
+</section>
+{% endif %}
+{% endblock %}

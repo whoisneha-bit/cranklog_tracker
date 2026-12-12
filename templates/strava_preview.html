@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Review Strava import · CrankLog{% endblock %}
+{% macro stats(a) %}{{ a.km|num(' km') }}{% if a.climb %}, {{ a.climb|num(' m up') }}{% endif %}{% if a.moving_min %}, {{ a.moving_min|hm }} moving{% endif %}{% if a.elapsed_min %}, {{ a.elapsed_min|hm }} elapsed{% endif %}{% endmacro %}
+{% block body %}
+<header class="page-head">
+  <div>
+    <p class="crumb"><a href="{{ url_for('strava') }}">Import from Strava</a></p>
+    <h1 class="display sm">Review before importing</h1>
+    <p class="lede">Read {{ total }} activities. Untick anything you don't want. Times are shown in India time.</p>
+  </div>
+</header>
+{% if not has_zip %}<div class="notice warnbox">You chose activities.csv only, so photos can't be imported. Use the full .zip to bring photos in too.</div>{% endif %}
+
+<form method="post" action="{{ url_for('strava_apply') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <h2 class="group">Your expeditions, matched to Strava rides</h2>
+  {% if matches %}
+  <div class="match-list">
+    {% for m in matches %}
+    <label class="match {{ 'is-done' if m.done }}">
+      <input type="checkbox" name="match" value="{{ m.x.id }}:{{ m.a.id }}" {{ 'checked' if m.checked }} {{ 'disabled' if m.done }}>
+      <div class="match-body">
+        <div class="match-head"><b>{{ m.x.name }}</b>
+          {% if m.done %}<span class="tag">Already imported</span>{% endif %}
+          {% if m.x.flag %}<span class="warn">date was a guess</span>{% endif %}</div>
+        <div class="match-cols">
+          <div><span class="lbl">Now in CrankLog</span>{{ m.x.date|nice_date }}{% if m.x.distance_km %}, {{ m.x.distance_km|num(' km') }}{% endif %}</div>
+          <div class="arrow" aria-hidden="true">→</div>
+          <div><span class="lbl">From Strava: {{ m.a.name }}</span>
+            <b>{{ m.a.start.strftime('%d %b %Y').lstrip('0') }}</b>, started {{ m.a.start.strftime('%I:%M %p').lstrip('0') }}<br>
+            {{ stats(m.a) }}{% if m.photos %}<br>{{ m.photos }} photo{{ '' if m.photos==1 else 's' }}{% endif %}</div>
+        </div>
+        {% if m.a.desc %}<p class="quote">“{{ m.a.desc[:240] }}{{ '…' if m.a.desc|length>240 }}”</p>{% endif %}
+        {% for alt in m.alts %}<p class="muted small">Strava also has “{{ alt.name }}” on the same day ({{ alt.km|num(' km') }}). I used the better match above.</p>{% endfor %}
+        {% if not m.checked and not m.done %}<p class="muted small">Unticked because your date differs from Strava's. Tick it if Strava is right.</p>{% endif %}
+      </div>
+    </label>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted">None of your expeditions matched a Strava ride. Check the dates, or add rides from the list below.</p>
+  {% endif %}
+
+  <h2 class="group">Other long rides and rides with photos</h2>
+  <p class="muted">Tick the ones you want as expeditions. Rides with photos are ticked for you.</p>
+  {% if others %}
+  <div class="match-list">
+    {% for o in others %}
+    <label class="match">
+      <input type="checkbox" name="new" value="{{ o.a.id }}" {{ 'checked' if o.checked }}>
+      <div class="match-body">
+        <div class="match-head"><b>{{ o.a.name }}</b> <span class="muted">{{ o.a.start.strftime('%d %b %Y').lstrip('0') }}</span></div>
+        <div>{{ stats(o.a) }}{% if o.photos %}, {{ o.photos }} photo{{ '' if o.photos==1 else 's' }}{% endif %}</div>
+        {% if o.a.desc %}<p class="quote">“{{ o.a.desc[:160] }}{{ '…' if o.a.desc|length>160 }}”</p>{% endif %}
+      </div>
+    </label>
+    {% endfor %}
+  </div>
+  {% else %}<p class="muted">Nothing else qualifies.</p>{% endif %}
+
+  <div class="form-actions sticky-bar">
+    <button class="btn btn-primary" type="submit">Import ticked items</button>
+    <a class="linkish" href="{{ url_for('expeditions') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

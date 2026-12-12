@@ -1,0 +1,9 @@
+# Keep line endings right whichever computer the repo passes through.
+# A .command file with Windows line endings will not run on a Mac.
+*.command text eol=lf
+*.bat     text eol=crlf
+*.py      text eol=lf
+*.html    text eol=lf
+*.css     text eol=lf
+*.js      text eol=lf
+wheels/*  binary

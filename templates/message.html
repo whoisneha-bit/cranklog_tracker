@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block body %}
+<header class="page-head"><h1 class="display sm">{{ title }}</h1></header>
+<p class="lede">{{ text }}</p>
+<p><a class="btn btn-primary" href="{{ url_for('dashboard') }}">Back to dashboard</a></p>
+{% endblock %}

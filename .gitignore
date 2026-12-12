@@ -1,0 +1,8 @@
+# Personal data and machine-specific files stay out of git
+data/
+.venv/
+__pycache__/
+*.pyc
+import/*
+!import/README.txt
+.DS_Store

@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Bikes &amp; settings · CrankLog{% endblock %}
+{% block body %}
+<header class="page-head"><h1 class="display sm">Bikes &amp; settings</h1></header>
+
+<section class="block wide">
+  <h2>Bikes</h2>
+  <ul class="manage">
+    {% for b in bikes %}
+    <li class="{{ 'faded' if b.archived }}">
+      <form method="post" action="{{ url_for('settings_change', kind='bike', item_id=b.id, action='rename') }}" class="inline grow">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="text" name="name" value="{{ b.name }}" aria-label="Bike name">
+        <button class="btn small" type="submit">Rename</button>
+      </form>
+      <span class="muted small">{{ b.n_exp }} expenses, {{ b.n_trips }} expeditions</span>
+      <form method="post" action="{{ url_for('settings_change', kind='bike', item_id=b.id, action='archive') }}" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="linkish" type="submit">{{ 'Show again' if b.archived else 'Hide' }}</button></form>
+      {% if not b.n_exp and not b.n_trips %}<form method="post" action="{{ url_for('settings_change', kind='bike', item_id=b.id, action='delete') }}" class="inline" onsubmit="return confirm('Delete this bike?')"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="linkish danger" type="submit">Delete</button></form>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  <form method="post" action="{{ url_for('settings_change', kind='bike', action='add') }}" class="inline add-row">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="text" name="name" placeholder="New bike, e.g. Trek Domane" aria-label="New bike name" required>
+    <button class="btn btn-primary small" type="submit">Add bike</button>
+  </form>
+  <p class="muted small">Hiding a bike removes it from the pick lists but keeps its history.</p>
+</section>
+
+<section class="block wide">
+  <h2>Expense categories</h2>
+  <ul class="manage">
+    {% for c in cats %}
+    <li>
+      <form method="post" action="{{ url_for('settings_change', kind='category', item_id=c.id, action='rename') }}" class="inline grow">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="color" name="color" value="{{ c.color }}" aria-label="Colour">
+        <input type="text" name="name" value="{{ c.name }}" aria-label="Category name">
+        <button class="btn small" type="submit">Save</button>
+      </form>
+      <span class="muted small">{{ c.n_exp }} expenses</span>
+      {% if not c.n_exp %}<form method="post" action="{{ url_for('settings_change', kind='category', item_id=c.id, action='delete') }}" class="inline" onsubmit="return confirm('Delete this category?')"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="linkish danger" type="submit">Delete</button></form>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  <form method="post" action="{{ url_for('settings_change', kind='category', action='add') }}" class="inline add-row">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="color" name="color" value="#1E9E92" aria-label="Colour">
+    <input type="text" name="name" placeholder="New category, e.g. Nutrition" aria-label="New category name" required>
+    <button class="btn btn-primary small" type="submit">Add category</button>
+  </form>
+</section>
+
+<section class="block wide">
+  <h2>Import from Excel</h2>
+  <p class="muted">Use a sheet laid out like the original: Date, Description, Store, then one column per category (Bike, Biker, Equipment, Event Fee). Blank dates mean “same day as the row above”. Anything already here is skipped, so importing twice is safe.</p>
+  <form method="post" action="{{ url_for('import_upload') }}" enctype="multipart/form-data" class="inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="file" name="file" accept=".xlsx,.xlsm" required>
+    <button class="btn" type="submit">Import</button>
+  </form>
+</section>
+
+<section class="block wide">
+  <h2>Your data</h2>
+  <p class="muted">Everything lives in one folder: <code>{{ data_path }}</code>. To back it up, copy that folder somewhere safe. Photos sit in plain folders you can browse in Finder.</p>
+  <div class="inline">
+    <form method="post" action="{{ url_for('backup') }}" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="kind" value="backup"><button class="btn btn-primary" type="submit">Back up my data</button></form>
+    <form method="post" action="{{ url_for('open_folder') }}" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="kind" value="photos"><button class="btn" type="submit">Open photos folder</button></form>
+    <form method="post" action="{{ url_for('open_folder') }}" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="kind" value="exports"><button class="btn" type="submit">Open Excel exports</button></form>
+    <a class="btn" href="{{ url_for('export') }}">Export to Excel</a>
+  </div>
+</section>
+
+<section class="block wide">
+  <h2>Hand over to someone else</h2>
+  <p class="muted">Makes one zip with the app <b>and</b> everything entered so far (expenses, expeditions, photos), ready to set up on a Mac. It's saved on your Desktop. Share it by a download link or USB stick, then follow “START HERE (Mac).txt” inside.</p>
+  <form method="post" action="{{ url_for('backup') }}" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="kind" value="handover"><button class="btn" type="submit">Prepare package for a Mac</button></form>
+</section>
+{% endblock %}

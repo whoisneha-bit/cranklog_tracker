@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit expense' if row.id else 'Add expense' }} · CrankLog{% endblock %}
+{% block body %}
+<header class="page-head">
+  <h1 class="display sm">{{ 'Edit expense' if row.id else 'Add expense' }}</h1>
+</header>
+{% if row.flag %}<div class="notice warnbox">{{ row.flag }} Saving this expense clears the warning.</div>{% endif %}
+
+<form method="post" enctype="multipart/form-data" class="form" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div class="field-row">
+    <div class="field {{ 'bad' if errors.date }}">
+      <label for="date">Date</label>
+      <input type="date" id="date" name="date" value="{{ row.date }}" required>
+      {% if errors.date %}<p class="err">{{ errors.date }}</p>{% endif %}
+    </div>
+    <div class="field {{ 'bad' if errors.amount }}">
+      <label for="amount">Amount (₹)</label>
+      <input type="text" id="amount" name="amount" inputmode="decimal" autocomplete="off" value="{{ row.amount if row.amount is not none else '' }}" placeholder="1550" required>
+      {% if errors.amount %}<p class="err">{{ errors.amount }}</p>{% endif %}
+    </div>
+  </div>
+
+  <div class="field {{ 'bad' if errors.description }}">
+    <label for="description">What did you buy?</label>
+    <input type="text" id="description" name="description" value="{{ row.description or '' }}" placeholder="Jersey and shorts" autocomplete="off" required {{ 'autofocus' if not row.id }}>
+    {% if errors.description %}<p class="err">{{ errors.description }}</p>{% endif %}
+  </div>
+
+  <div class="field">
+    <label for="store">Store</label>
+    <input type="text" id="store" name="store" list="stores" value="{{ row.store or '' }}" placeholder="Decathlon, Amazon…" autocomplete="off">
+    <datalist id="stores">{% for s in stores %}<option value="{{ s }}">{% endfor %}</datalist>
+  </div>
+
+  <fieldset class="field {{ 'bad' if errors.category_id }}">
+    <legend>Category</legend>
+    <div class="pills">
+      {% for c in categories %}
+      <label class="pill" style="--c:{{ c.color }}">
+        <input type="radio" name="category_id" value="{{ c.id }}" {{ 'checked' if row.category_id==c.id }} required>
+        <span>{{ c.name }}</span>
+      </label>
+      {% endfor %}
+    </div>
+    {% if errors.category_id %}<p class="err">{{ errors.category_id }}</p>{% endif %}
+  </fieldset>
+
+  <div class="field-row">
+    <div class="field">
+      <label for="bike_id">Which bike? <span class="opt">optional</span></label>
+      <select id="bike_id" name="bike_id">
+        <option value="">Not tied to one bike</option>
+        {% for b in bikes %}<option value="{{ b.id }}" {{ 'selected' if row.bike_id==b.id }}>{{ b.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="expedition_id">For an expedition? <span class="opt">optional</span></label>
+      <select id="expedition_id" name="expedition_id">
+        <option value="">No</option>
+        {% if not row.expedition_id %}<option value="new">Yes, create a new planned expedition from this</option>{% endif %}
+        {% for t in trips %}<option value="{{ t.id }}" {{ 'selected' if row.expedition_id==t.id }}>{{ t.name }} ({{ t.date|nice_date }})</option>{% endfor %}
+      </select>
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="notes">Notes <span class="opt">optional</span></label>
+    <textarea id="notes" name="notes" rows="2">{{ row.notes or '' }}</textarea>
+  </div>
+
+  <div class="field">
+    <label for="photos">Photos <span class="opt">receipts, the product, anything</span></label>
+    <label class="drop" for="photos"><span>Choose photos or drop them here</span></label>
+    <input type="file" id="photos" name="photos" accept="image/*,.heic,.heif" multiple class="sr-file">
+    <div class="previews" id="previews"></div>
+    {% if photos %}
+    <div class="gallery" id="existing">
+      {% for p in photos %}
+      <figure data-photo="{{ p.id }}">
+        <a href="{{ photo_url(p.path) }}" data-lightbox="edit"><img src="{{ photo_url(p.path) }}" alt="" loading="lazy"></a>
+        <button type="button" class="x" data-delete-photo="{{ p.id }}" aria-label="Delete this photo">Delete</button>
+      </figure>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit" name="action" value="save">Save expense</button>
+    {% if not row.id %}<button class="btn" type="submit" name="action" value="again">Save and add another</button>{% endif %}
+    <a class="linkish" href="{{ url_for('expenses') }}">Cancel</a>
+  </div>
+</form>
+
+{% if row.id %}
+<div class="danger-zone">
+  {% if photos %}
+  <form method="post" action="{{ url_for('open_folder') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="kind" value="expense"><input type="hidden" name="id" value="{{ row.id }}">
+    <button class="linkish" type="submit">Show photos in Finder</button></form>
+  {% endif %}
+  <form method="post" action="{{ url_for('expense_delete', eid=row.id) }}" onsubmit="return confirm('Delete this expense and its photos?')">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="linkish danger" type="submit">Delete expense</button></form>
+</div>
+{% endif %}
+{% endblock %}

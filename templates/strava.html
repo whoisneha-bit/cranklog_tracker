@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Import from Strava · CrankLog{% endblock %}
+{% block body %}
+<header class="page-head">
+  <div>
+    <p class="crumb"><a href="{{ url_for('expeditions') }}">Expeditions</a></p>
+    <h1 class="display sm">Import from Strava</h1>
+    <p class="lede">Bring in the real date, distance, climbing, time, ride notes and photos for your expeditions. You review everything before anything changes.</p>
+  </div>
+</header>
+
+<section class="block wide">
+  <h2>1. Get your Strava download</h2>
+  <ol class="steps">
+    <li>On the Strava website (not the app), open <b>Settings</b>, then <b>My Account</b>.</li>
+    <li>Under <b>Download or Delete Your Account</b>, choose <b>Get Started</b>, then <b>Request Your Archive</b>.</li>
+    <li>Strava emails a link, sometimes after a few hours. Download the .zip file.</li>
+  </ol>
+</section>
+
+<section class="block wide">
+  <h2>2. Choose the file</h2>
+  <form method="post" enctype="multipart/form-data" class="form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="field">
+      <label for="archive">The Strava .zip <span class="opt">or just activities.csv, without photos</span></label>
+      <input type="file" id="archive" name="archive" accept=".zip,.csv" required>
+    </div>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">Look at what's in it</button></div>
+  </form>
+  <p class="muted small">Nothing leaves this computer. The file is read here, and you choose what gets imported on the next screen. Large zips can take a minute to upload.</p>
+</section>
+{% endblock %}
